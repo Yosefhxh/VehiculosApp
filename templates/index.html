@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Control de Vehículos - Universidad</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  </head>
+  <body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="/">Flotilla - Control</a>
+      </div>
+    </nav>
+
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{category}}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <div class="row">
+        <div class="col-md-4">
+          <h5>Agregar vehículo</h5>
+          <form action="/add_vehicle" method="post">
+            <div class="mb-2">
+              <label class="form-label">Placas</label>
+              <input class="form-control" name="placas" required>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Modelo</label>
+              <input class="form-control" name="modelo">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Conductor asignado</label>
+              <input class="form-control" name="conductor">
+            </div>
+            <button class="btn btn-primary">Agregar</button>
+          </form>
+
+          <hr>
+
+          <h5>Registrar viaje</h5>
+          <form action="/add_trip" method="post">
+            <div class="mb-2">
+              <label class="form-label">Vehículo</label>
+              <select name="vehiculo_id" class="form-select" required>
+                <option value="">-- seleccione --</option>
+                {% for v in vehiculos %}
+                  <option value="{{v.id}}">{{v.placas}} - {{v.modelo or ''}}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Fecha</label>
+              <input type="date" name="fecha" class="form-control">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Destino</label>
+              <input name="destino" class="form-control">
+            </div>
+            <div class="mb-2 row">
+              <div class="col">
+                <label class="form-label">KM inicial</label>
+                <input name="km_inicial" class="form-control" type="number" step="0.1">
+              </div>
+              <div class="col">
+                <label class="form-label">KM final</label>
+                <input name="km_final" class="form-control" type="number" step="0.1">
+              </div>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Combustible usado (L)</label>
+              <input name="combustible_usado" class="form-control" type="number" step="0.01">
+            </div>
+            <button class="btn btn-success">Registrar viaje</button>
+          </form>
+
+          <hr>
+
+          <h5>Registrar mantenimiento</h5>
+          <form action="/add_maintenance" method="post">
+            <div class="mb-2">
+              <label class="form-label">Vehículo</label>
+              <select name="vehiculo_id" class="form-select" required>
+                <option value="">-- seleccione --</option>
+                {% for v in vehiculos %}
+                  <option value="{{v.id}}">{{v.placas}}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Fecha</label>
+              <input type="date" name="fecha" class="form-control">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Tipo</label>
+              <input name="tipo" class="form-control">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Costo</label>
+              <input name="costo" class="form-control" type="number" step="0.01">
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Observaciones</label>
+              <textarea name="observaciones" class="form-control"></textarea>
+            </div>
+            <button class="btn btn-warning">Registrar mantenimiento</button>
+          </form>
+
+        </div>
+
+        <div class="col-md-8">
+          <h5>Vehículos</h5>
+          <table class="table table-sm table-striped">
+            <thead><tr><th>#</th><th>Placas</th><th>Modelo</th><th>Conductor</th><th>Acciones</th></tr></thead>
+            <tbody>
+              {% for v in vehiculos %}
+                <tr>
+                  <td>{{ v.id }}</td>
+                  <td>{{ v.placas }}</td>
+                  <td>{{ v.modelo or '' }}</td>
+                  <td>{{ v.conductor_asignado or '' }}</td>
+                  <td><a class="btn btn-sm btn-outline-primary" href="/vehicle/{{v.id}}">Ver</a></td>
+                </tr>
+              {% else %}
+                <tr><td colspan="5">No hay vehículos registrados.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+
+          <h5>Últimos viajes</h5>
+          <table class="table table-sm">
+            <thead><tr><th>Fecha</th><th>Vehículo</th><th>Destino</th><th>KM</th><th>Comb.</th></tr></thead>
+            <tbody>
+              {% for t in viajes %}
+                <tr>
+                  <td>{{ t.fecha.date() }}</td>
+                  <td>{{ t.vehiculo.placas }}</td>
+                  <td>{{ t.destino }}</td>
+                  <td>{{ (t.km_final - t.km_inicial) if t.km_final and t.km_inicial else '' }}</td>
+                  <td>{{ t.combustible_usado }}</td>
+                </tr>
+              {% else %}
+                <tr><td colspan="5">No hay viajes registrados.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+
+          <h5>Últimos mantenimientos</h5>
+          <table class="table table-sm">
+            <thead><tr><th>Fecha</th><th>Vehículo</th><th>Tipo</th><th>Costo</th><th>Obs</th></tr></thead>
+            <tbody>
+              {% for m in mantenimientos %}
+                <tr>
+                  <td>{{ m.fecha.date() }}</td>
+                  <td>{{ m.vehiculo.placas }}</td>
+                  <td>{{ m.tipo }}</td>
+                  <td>{{ m.costo }}</td>
+                  <td>{{ m.observaciones }}</td>
+                </tr>
+              {% else %}
+                <tr><td colspan="5">No hay registros de mantenimiento.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+
+          <h5>Reportes básicos</h5>
+          <p>Total viajes: {{ total_trips }}</p>
+          <p>Total gasto en mantenimientos: {{ '{:.2f}'.format(total_maint_cost or 0) }}</p>
+          {% if total_km is defined %}
+            <p>Total km seleccionado: {{ total_km }}</p>
+          {% endif %}
+
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>
